@@ -12,6 +12,6 @@ A step-by-step guide to getting xbow-cluster up and running.
 5. Download/install xbow (for now, probably clone the repo)
 6. Run 'xbow-configure' to create $HOME/.xbow, create the 'MyDaskScheduler' and 'MyDaskWorkers' key pairs, and create the corresponding .pem files.
 
-You should now be able to launch an bow-cluster with the command:
+You should now be able to launch an xbow-cluster with the command:
 
 `xbow-launch_cluster`
