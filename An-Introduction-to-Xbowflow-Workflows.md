@@ -89,7 +89,7 @@ The file `my_workflow.xdf` describes the architecture of the workflow, while `my
 
 Imagine we want to run the following simple command via an xbowflow workflow:
 ```
-foo -o my_data.dat -o my_data.out
+% foo -o my_data.dat -o my_data.out
 ```
 Here is the .xdf file:
 ```
@@ -121,10 +121,10 @@ The step here is defined as running a type of execution kernel - in this case a 
 
 Here is the workflow we want to describe:
 ```
-foo -i my_input.dat -o my_foo.out
-bar -i my_foo.out -o my_bar.out
+% foo -i my_input.dat -o my_foo.out
+% bar -i my_foo.out -o my_bar.out
 ```
-Here is the .xdf file:
+Here is a possible .xdf file (we say *possible* because there are many alternative ways to write this that will achieve the same ultimate outcome):
 ```
 # A simple workflow with one stage and two steps.
 workflow:
@@ -165,19 +165,19 @@ bar_outputfile: my_bar.out
 ```
 The workflow features an interface kernel step between the two execution kernel steps, and also one before the first execution kernel step - this is quite a common pattern. Note also that the order in which the steps are defined does not match the order they will be executed - this is allowed. 
 
-Interface defining steps have a 'configuration:' section that is a little different from that used for execution kernels. They specify a list of commands, each of which defines a 'rewiring' action. Each command has the format: <parameter> <operator> <expression>. The command:
+Interface defining steps have a 'configuration:' section that is a little different from that used for execution kernels. They specify a list of commands, each of which defines a 'rewiring' action. Each command has the format: `<parameter> <operator> <expression>`. The command:
 ```
 inputfile $= {foo_inputfile}
 ```
 can be read as "set parameter *inputfile* in outputs to the value of parameter *foo_inputfile* in inputs". Note also that the configuration scripts for the interface workflows can define 'internal' parameters needed for the logic but not required to be defined in the inputs data file - e.g. here the parameters 'inputfile' and 'outputfile'.
 
-### An example with a loop
+### An example with a loop.
 
 Here is a workflow that runs some sort of refinement process. The refinement is run three times:
 ```
-refine -i start.dat -o refined_1.dat
-refine -i refined_1.dat -o refined_2.dat
-refine -i refined_2.dat -o refined_3.dat
+% refine -i start.dat -o refined_1.dat
+% refine -i refined_1.dat -o refined_2.dat
+% refine -i refined_2.dat -o refined_3.dat
 ```
 Here is the .xdf file:
 ```
@@ -221,3 +221,82 @@ startfile: start.dat
 n_iterations: 3
 ```
 This workflow has two stages, as there is one preliminary setup step that needs to be run just once before the loop stage begins. The mainloop stage features the 'iterations:' parameter that defines how many times it will run. The interface kernels feature a new operator: '?=' that sets the parameter on the left to the *value* of the expression on the right.
+
+### An example with scatter and gather steps.
+
+This example looks more like a real MD workflow:
+```
+% minimise -i start.crds -o minimised.crds
+% run_md -i minimised.crds -o trajectory_1.dat --random_seed 12345
+% run_md -i minimised.crds -o trajectory_2.dat --random_seed 54321
+% analyse -i trajectory_1.dat trajectory_2.dat -o analysis.out
+```
+The two MD steps could be run in parallel. Here is a possible .xcf file:
+```
+# A workflow with scatter and gather steps
+workflow:
+    stages:
+        - stage1
+
+stage1:
+    steps:
+        - minimise
+        - min2md
+        - md
+        - md2analysis
+        - analysis
+
+minimise:
+    type: subprocesskernel
+    configuration: minimise -i {inputfile} -o {outputfile}
+
+min2md:
+    type: interfacekernel
+    configuration:
+        - inputfile $= {outputfile}
+        - replicate ]= {replicates}
+        - seed ]= {seeds}
+        - outputfile $= trajectory_{replicate}.dat
+
+md:
+    type: subprocesskernel
+    configuration: run_md -I {inputfile} -o {outputfile} --random_seed {seed}
+
+md2analysis:
+    type: interfacekernel
+    configuration:
+        - inputfiles [= {outputfile}
+        - outputfile $= {analout}
+
+analysis:
+    type: subprocesskernel
+    configuration: analyse -i {inputfiles} -o {outputfile}
+```
+And here is the inputs data file:
+```
+inputfile: start.crds
+outputfile: minimised.crds
+analout: analysis.out
+replicates: 1 2
+seeds: 12345 54321
+```
+This workflow begins with an execution kernel rather than an interface kernel - that's fine, whatever works. Notice the scatter operator ']=' and the gather operator '[=' in the interface configurations. If an interface contains one or more scatter operators then it is a scatter kernel, and will generate multiple outputs from a single input. The scatter operator sets the parameter on the left in each of the outputs to one of the space-separated items in the expression on the right. So in the example above, the interface kernel min2md takes a single input and produces two outputs, in one of which the parameter 'replicate' is '1' and in the other '2', while in one output the parameter 'seed' is 12345, and in the other it is 54321. 
+
+If an interface contains a gather operator it is a gather kernel, and will take multiple inputs and produce a single output. The gather operator sets the parameter on the left to the space-separated list of the expression on the right, as defined in each of the inputs. Thus in the example above, the md2analysis interface kernel sets the parameter 'inputfiles' in the output to the space-separated values of 'outputfile' in each of the inputs.
+
+It is not possible to have both gather and scatter operations in the same interface kernel.
+
+### Debugging workflows
+
+It's not hard to make a mistake when creating a workflow definition file. To aid debugging, you can set the 'dryrun' parameter in the workflow, e.g.:
+```
+# My complex workflow - set to do a dry run for now.
+workflow:
+    dryrun: True
+    stages:
+        - stage1
+        - stage2
+
+...(etc)...
+```
+When you run the workflow using *xflow-run*, each command that would have been executed is printed out, but not actually run.
