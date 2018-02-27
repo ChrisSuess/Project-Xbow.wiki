@@ -200,7 +200,7 @@ mainloop:
     steps:
         - refine_step
         - refine_interface
-    iterations: {n_iterations}
+    iterations: n_iterations
 
 preloop_step:
     type: interfacekernel
