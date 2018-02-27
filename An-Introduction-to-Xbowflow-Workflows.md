@@ -65,14 +65,21 @@ outputs_2 = my_other_kernel.run(inputs_2)
 
 In xbowflow-speak, *my_first_kernel* and *my_other_kernel* are **execution kernels**: they will be configured to do the computational "heavy-lifting", e.g. run MD or analysis jobs; while *my_translation_kernel* is an **interface kernel** and will be configured just to "rewire" the outputs from one execution kernel to be compatible with the inputs requirements for the next.
 
+If the workflow contains **gather** or *scatter** processes, these are handled by specialised interface kernels (discussed in more detail below). These create or consume *lists* of inputs or outputs as required:
+```
+[output1, output2,...] = my_scatter_kernel.run(inputs)
+output = my_gather_kernel.run([inputs1, inputs2, ...])
+```
+
 In summary:
 
 * The basic unit of execution in an xbowflow workflow is a **kernel**.
 * The job a kernel is to do is defined by its **configuration**.
-* Kernels take a single **input** object and produce a single **output** object.
 * Kernels come in two types: **execution kernels** and **interface kernels**.
+* Most kernels (and all execution kernels) take a single **input** and create a single **output**.
 * Execution kernels do most of the heavy computational work.
 * Interface kernels "rewire" the outputs from one execution kernel to function as inputs for the next.
+* Interface kernels may perform **scatter** or **gather** operations, rewiring single inputs into multiple outputs, or vice-versa.
 
 ## Creating workflow definition and input files.
 
