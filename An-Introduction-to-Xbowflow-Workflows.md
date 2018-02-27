@@ -1,5 +1,3 @@
-# An Introduction to Xbowflow Workflows
-
 Workflows are a common feature of molecular simulation projects. A simple example would be:
 
 1. Run a restrained energy minimisation of the system to relax the solvent.
