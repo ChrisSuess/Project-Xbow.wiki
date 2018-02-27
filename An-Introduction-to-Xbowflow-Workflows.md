@@ -289,7 +289,9 @@ This workflow begins with an execution kernel rather than an interface kernel - 
 
 If an interface contains a gather operator it is a gather kernel, and will take multiple inputs and produce a single output. The gather operator sets the parameter on the left to the space-separated list of the expression on the right, as defined in each of the inputs. Thus in the example above, the md2analysis interface kernel sets the parameter 'inputfiles' in the output to the space-separated values of 'outputfile' in each of the inputs.
 
-It is not possible to have both gather and scatter operations in the same interface kernel.
+Notice that nowhere is it explicitly stated that the md step will be run twice in parallel - this is inferred automatically when the workflow is analysed by *xflow-run*, which will also try to run the md steps in parallel, if there are enough resources to permit this.
+
+As you might guess, it is not possible to have both gather and scatter operations in the same interface kernel.
 
 ### Debugging workflows
 
