@@ -105,5 +105,119 @@ stage1:
 step1:
     type: subprocesskernel
     configuration: foo -i {inputfile} -o {outputfile}
+```
 
+And here is the input data file:
+```
+inputfile: my_data.dat
+outputfile: my_data.out
+```
 
+Both files are written in YAML format. Looking at the .xdf file first, you can see that it defines the workflow in terms of a series of stages, and each stage in terms of a series of steps, and then finally the configuration of each step is defined. The names of the stages (here 'stage1') and the steps (here 'step1') can be whatever you like, but the other parameters are obligatory - the 'workflow:' section must contain a 'stages:' section that defines a list of stage names, each stage must contain a 'steps:' section that defines a list of step names, and each step must contain 'type:' and 'configuration:' sections.
+
+The step here is defined as running a type of execution kernel - in this case a 'subprocesskernel'. A subprocess kernel runs what would normally be a program executed from the command line. The 'configuration:' section provides a template for what this command should be and includes variables in curly braces: each of these is an item that must be defined somewhere - in this case, in the input data file.
+
+### A simple two step example.
+
+Here is the workflow we want to describe:
+```
+foo -i my_input.dat -o my_foo.out
+bar -i my_foo.out -o my_bar.out
+```
+Here is the .xdf file:
+```
+# A simple workflow with one stage and two steps.
+workflow:
+    stages:
+        - stage1
+
+stage1:
+    steps:
+        - prefoostep
+        - foostep
+        - foo2barstep
+        - barstep
+
+foostep:
+    type: subprocesskernel
+    configuration: foo -i {inputfile} -o {outputfile}
+
+barstep:
+    type: subprocesskernel
+    configuration: bar -i {inputfile} -o {outputfile}
+
+prefoostep:
+    type: interfacekernel
+    configuration:
+        - inputfile $= {foo_inputfile}
+        - outputfile $= {foo_outputfile}
+foo2barstep:
+    type: interfacekernel
+    configuration:
+        - inputfile $= {outputfile}
+        - outputfile $= {bar_outputfile}
+```
+And here is the inputs data file:
+```
+foo_inputfile: my_input.dat
+foo_outputfile: my_foo.out
+bar_outputfile: my_bar.out
+```
+The workflow features an interface kernel step between the two execution kernel steps, and also one before the first execution kernel step - this is quite a common pattern. Note also that the order in which the steps are defined does not match the order they will be executed - this is allowed. 
+
+Interface defining steps have a 'configuration:' section that is a little different from that used for execution kernels. They specify a list of commands, each of which defines a 'rewiring' action. Each command has the format: <parameter> <operator> <expression>. The command:
+```
+inputfile $= {foo_inputfile}
+```
+can be read as "set parameter *inputfile* in outputs to the value of parameter *foo_inputfile* in inputs". Note also that the configuration scripts for the interface workflows can define 'internal' parameters needed for the logic but not required to be defined in the inputs data file - e.g. here the parameters 'inputfile' and 'outputfile'.
+
+### An example with a loop
+
+Here is a workflow that runs some sort of refinement process. The refinement is run three times:
+```
+refine -i start.dat -o refined_1.dat
+refine -i refined_1.dat -o refined_2.dat
+refine -i refined_2.dat -o refined_3.dat
+```
+Here is the .xdf file:
+```
+# A workflow with a loop
+workflow:
+    stages:
+        - preloop
+        - mainloop
+
+preloop:
+    steps:
+        - preloop_step
+
+mainloop:
+    steps:
+        - refine_step
+        - refine_interface
+    iterations: {n_iterations}
+
+preloop_step:
+    type: interfacekernel
+    configuration:
+        - inputfile $= {startfile}
+        - cycle ?= 1
+        - outputfile $= refined_cycle_{cycle}.dat
+
+refine_step:
+    type: subprocesskernel
+    configuration: refine -i inputfile -o outputfile
+
+refine_interface:
+    type: interfacekernel
+    configuration:
+        - inputfile $= {outputfile}
+        - cycle ?= {cycle} + 1
+        - outputfile $= refined_cycle_{cycle}.dat
+```
+And the inputs data file would be:
+```
+startfile: start.dat
+n_iterations: 3
+```
+This workflow has two stages, as there is one preliminary setup step that needs to be run just once before the loop stage begins. The mainloop stage features the 'iterations:' parameter that defines how many times it will run. The interface kernels feature a new operator: '?=' that sets the parameter on the left to the *value* of the expression on the right.
