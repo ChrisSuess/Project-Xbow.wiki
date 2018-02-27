@@ -211,7 +211,7 @@ preloop_step:
 
 refine_step:
     type: subprocesskernel
-    configuration: refine -i inputfile -o outputfile
+    configuration: refine -i {inputfile} -o {outputfile}
 
 refine_interface:
     type: interfacekernel
@@ -288,6 +288,8 @@ seeds: 12345 54321
 This workflow begins with an execution kernel rather than an interface kernel - that's fine, whatever works. Notice the scatter operator ']=' and the gather operator '[=' in the interface configurations. If an interface contains one or more scatter operators then it is a scatter kernel, and will generate multiple outputs from a single input. The scatter operator sets the parameter on the left in each of the outputs to one of the space-separated items in the expression on the right. So in the example above, the interface kernel min2md takes a single input and produces two outputs, in one of which the parameter 'replicate' is '1' and in the other '2', while in one output the parameter 'seed' is 12345, and in the other it is 54321. 
 
 If an interface contains a gather operator it is a gather kernel, and will take multiple inputs and produce a single output. The gather operator sets the parameter on the left to the space-separated list of the expression on the right, as defined in each of the inputs. Thus in the example above, the md2analysis interface kernel sets the parameter 'inputfiles' in the output to the space-separated values of 'outputfile' in each of the inputs.
+
+The order of the commands in an interface kernel configuration list is important. Notice that in the min2md kernel the parameter 'replicate' is set before it is used later to set the name for the output file. 
 
 Notice that nowhere is it explicitly stated that the md step will be run twice in parallel - this is inferred automatically when the workflow is analysed by *xflow-run*, which will also try to run the md steps in parallel, if there are enough resources to permit this.
 
