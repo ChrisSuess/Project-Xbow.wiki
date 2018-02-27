@@ -305,3 +305,24 @@ workflow:
 ...(etc)...
 ```
 When you run the workflow using *xflow-run*, each command that would have been executed is printed out, but not actually run.
+
+Because the workflow definition files are designed to be re-usable - a new user should be able to use an existing workflow definition file by just writing their own inputs definition file - it's useful to be able to document and check exactly what parameters the inputs file needs to define. A workflow definition file can contain an optional 'inputs:' section to help with this, e.g.:
+```
+# A very simple workflow with one stage and one step.
+workflow:
+    stages:
+        - stage1
+
+stage1:
+    steps:
+        - step1
+
+step1:
+    type: subprocesskernel
+    configuration: foo -i {inputfile} -o {outputfile}
+
+inputs:
+    - inputfile # The name of the input file for foo
+    - outputfile # The name of the output file produced by foo
+```
+If a new user creates an inputs definition file that fails to include a required parameter, then when *xflow-run* is executed, it will quickly exit with an appropriate error message (even if not in 'dryrun' mode).
