@@ -20,7 +20,7 @@ In its simplest form, a **workflow** is a series of linked **steps**, where the 
 <li>If the RMSD > 3 angstroms go back to step 2.</li>
 <li>Energy minimise the final structure.</li>
 </ol?</td>
-<td> (image 2) </td></tr></table>
+<td><img src="./images/flow2.png" width="50%"></td></tr></table>
 
 This workflow can be seen to consist of three **stages** that are run sequentially: the first stage is step 1, the second is the (looping) steps 2-4, and the third is step 5.
 
@@ -32,7 +32,7 @@ Another frequent feature of workflows is parallel execution of replicate jobs, e
 <li>Run ten independent 1 ns MD simulations starting from the final structure, but with different random velocities.</li>
 <li>Analyse all ten trajectory files to calculate the protein atom RMSFs.</li>
 </ol></td>
-<td> (image 3)</td>
+<td><img src="./images/flow3.png" width="50%"></td>
 </tr></table>
 
 A graphical representation of this workflow shows how it contains both **scatter** and **gather** steps, and that while the steps must be executed sequentially, the replicate simulations in step 2 can be run concurrently.
