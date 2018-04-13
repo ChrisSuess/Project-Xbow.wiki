@@ -32,7 +32,7 @@ Another frequent feature of workflows is parallel execution of replicate jobs, e
 <li>Run ten independent 1 ns MD simulations starting from the final structure, but with different random velocities.</li>
 <li>Analyse all ten trajectory files to calculate the protein atom RMSFs.</li>
 </ol></td>
-<td><img src="./images/flow3.png" width="50%"></td>
+<td><img src="./images/flow3.png" width="80%"></td>
 </tr></table>
 
 A graphical representation of this workflow shows how it contains both **scatter** and **gather** steps, and that while the steps must be executed sequentially, the replicate simulations in step 2 can be run concurrently.
