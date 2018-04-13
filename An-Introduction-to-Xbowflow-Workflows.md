@@ -1,8 +1,8 @@
 Workflows are a common feature of molecular simulation projects. A simple example would be:
 
-1. Run a restrained energy minimisation of the system to relax the solvent.
-2. Starting with the final coordinates from step 1, run an unrestrained minimisation.
-3. Starting with the final coordinates from step 2, run the production MD.
+<table><tr>
+<td><ol><li>Run a restrained energy minimisation of the system to relax the solvent.</li><li>Starting with the final coordinates from step 1, run an unrestrained minimisation.</li><li>Starting with the final coordinates from step 2, run the production MD.</li></ol> </td><td> (image)</td>
+</tr></table>
 
 While it's pretty trivial to write a bash script or similar for a case as simple as the above, once the workflow gets more complex, or you want to make it flexible enough to be used for any system, or you want to run it as efficiently as possible on your available computational resources, it can get more complicated.
 
@@ -12,19 +12,28 @@ While it's pretty trivial to write a bash script or similar for a case as simple
 
 In its simplest form, a **workflow** is a series of linked **steps**, where the output from one feeds into the input for the next - e.g. the example above. The workflow makes one pass through each step, and there are no decision-making points. But some workflows may be more complex, for example:
 
-1. Run initial equilibration of the system.
-2. Run 1 ns of MD.
-3. Calculate the RMSD of the final coordinates from the starting structure.
-4. If the RMSD > 3 angstroms go back to step 2.
-5. Energy minimise the final structure.
+<table><tr>
+<td><ol>
+<li>Run initial equilibration of the system.</li>
+<li>Run 1 ns of MD.</li>
+<li>Calculate the RMSD of the final coordinates from the starting structure.</li>
+<li>If the RMSD > 3 angstroms go back to step 2.</li>
+<li>Energy minimise the final structure.</li>
+</ol?</td>
+<td> (image 2) </td></tr></table>
 
 This workflow can be seen to consist of three **stages** that are run sequentially: the first stage is step 1, the second is the (looping) steps 2-4, and the third is step 5.
 
 Another frequent feature of workflows is parallel execution of replicate jobs, e.g.:
 
-1. Run initial equilibration of the system.
-2. Run ten independent 1 ns MD simulations starting from the final structure, but with different random velocities.
-3. Analyse all ten trajectory files to calculate the protein atom RMSFs.
+<table><tr>
+<td><ol>
+<li>Run initial equilibration of the system.</li>
+<li>Run ten independent 1 ns MD simulations starting from the final structure, but with different random velocities.</li>
+<li>Analyse all ten trajectory files to calculate the protein atom RMSFs.</li>
+</ol></td>
+<td> (image 3)</td>
+</tr></table>
 
 A graphical representation of this workflow shows how it contains both **scatter** and **gather** steps, and that while the steps must be executed sequentially, the replicate simulations in step 2 can be run concurrently.
 
