@@ -1,7 +1,7 @@
 Workflows are a common feature of molecular simulation projects. A simple example would be:
 
 <table><tr>
-<td><ol><li>Run a restrained energy minimisation of the system to relax the solvent.</li><li>Starting with the final coordinates from step 1, run an unrestrained minimisation.</li><li>Starting with the final coordinates from step 2, run the production MD.</li></ol> </td><td><img src="./images/flow1.png"></td>
+<td><ol><li>Run a restrained energy minimisation of the system to relax the solvent.</li><li>Starting with the final coordinates from step 1, run an unrestrained minimisation.</li><li>Starting with the final coordinates from step 2, run the production MD.</li></ol> </td><td><img src="./images/flow1.png" width="50%"></td>
 </tr></table>
 
 While it's pretty trivial to write a bash script or similar for a case as simple as the above, once the workflow gets more complex, or you want to make it flexible enough to be used for any system, or you want to run it as efficiently as possible on your available computational resources, it can get more complicated.
