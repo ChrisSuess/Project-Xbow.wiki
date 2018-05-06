@@ -17,7 +17,7 @@ In its simplest form, a **workflow** is a series of linked **steps**, where the 
 <li>Run initial equilibration of the system.</li>
 <li>Run 1 ns of MD.</li>
 <li>Calculate the RMSD of the final coordinates from the starting structure.</li>
-<li>If the RMSD > 3 angstroms go back to step 2.</li>
+<li>If the RMSD < 3 angstroms go back to step 2.</li>
 <li>Energy minimise the final structure.</li>
 </ol?</td>
 <td><img src="./images/flow2.png" width="50%"></td></tr></table>
