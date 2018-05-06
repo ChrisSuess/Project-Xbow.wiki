@@ -1,17 +1,10 @@
 Welcome to the Project-Xbow wiki!
 
-Notes for a new user
-====================
 
-A step-by-step guide to getting xbow-cluster up and running.
+The front page of the **xbow** repository provides a general introduction to **xbow**, including how to install, configure, and run a simple MD job on an **xbow** cluster.
 
-1. Have an AWS account.
-2. Generate a Key and SecretKey pair via the AWS console, and use to create a $HOME/.aws/credentials file.
-3. Create/edit a $HOME/.aws/config file (to set the default Region)
-4. Via the console, create the two security groups "efs-walkthrough1-ec2-sg" and "efs-walkthrough1-mt-sg" (in this order!)
-5. Download/install xbow (for now, probably clone the repo)
-6. Run 'xbow-configure' to create $HOME/.xbow, create the 'MyDaskScheduler' and 'MyDaskWorkers' key pairs, and create the corresponding .pem files.
+The front page of the **xbowflow** repository provides a brief guide to the commands available to run a variety of types of job on an **xbow** cluster, either interactively or as batch jobs.
 
-You should now be able to launch an xbow-cluster with the command:
+The wiki page "XXX" describes in detail how **xbowflow** can be used to run complex multistep MD and analysis
+workflows.
 
-`xbow-launch_cluster`
