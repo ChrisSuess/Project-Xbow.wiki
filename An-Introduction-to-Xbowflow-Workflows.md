@@ -63,7 +63,7 @@ If the workflow contains **scatter** processes, we can use the client's *.map()*
 inputs = [input_1, input_2, input_3, input_4]
 outputs_1 = client.map(my_first_kernel, inputs) # outputs_1 is now a list
 outputs_2 = client.map(my_second_kernel, outputs_1) # outputs_2 is also a list
-
+```
 
 ### Futures
 
