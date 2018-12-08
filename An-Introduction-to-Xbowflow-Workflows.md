@@ -72,3 +72,70 @@ The objects returned by **Xbowflow** clients are not the data themselves, but *f
 ```
 real_results = [future.result() for future in outputs_2]
 ```
+
+The use of *Futures* helps keep the amount of data that is moved between nodes to the minimum. The *.submit()* and *.map()* functions can use real data objects (e.g. *inputs* in the above example) or *futures* (e.g. *outputs_1* in the above example) interchangeably. Sometimes though it improves performance if large data objects are explicitly uploaded to the cluster in advance, so an appropriate *future* is generate for each of them. So in the above example, if *input_1*, *input_2*, etc. are large, you may use the client's *.upload()* method at the start of the workflow:
+
+```
+input_futures = [client.upload(input) for input in inputs]
+outputs_1 = client.map(my_first_kernel, input_futures)
+(etc)
+```
+
+## Creating Kernels
+
+Typically, the purpose of a workflow in a molecular simulation context is to chain together steps, each of which is the execution of, e.g., an energy minimisation or molecular dynamics simulation. In standard practice, these would be run by creating a command to be run from the command line, e.g. a simple Gromacs MD simulation might be:
+
+```
+gmx mdrun -s bpti_md.tpr -o bpti_md.gro -x bpti_md.xtc -l bpti_md.log
+```
+
+*Xflowlib* provides a simple way to turn this into a Python function (a kernel):
+
+```
+mdrun = xflowlib.SubprocessKernel('gmx mdrun -s x.tpr -o .gro -x x.xtc -x.log')
+mdrun.set_inputs(['x.tpr'])
+mdrun.set_outputs(['x.gro', 'x.log', 'x.xtc'])
+```
+
+In the first line, the kernel is created, using a template string for the desired command. The names of files in this template are arbitrary - you could use 'system.tpr', 'output.gro', etc. - whatever you like.
+
+In the second line, the items in the template string that are inputs are listed, likewise in the third line the items that are outputs are identified. And that's it - now the kernel can be run:
+
+```
+grofile, logfile, xtcfile = mdrun.run(tprfile) # To run locally
+grofile_future, logfile_future, xtcfile_future = client.submit(mdrun, tprfile) # To run on the cluster
+
+```
+Note the order of the outputs from the kernel matches the order they appear in *<kernel>.set_outputs()*.
+
+In some cases the kernel will be an 'expensive' Python function, rather than a wrapped version of a command line tool. *FunctionKernels* are created similarly to *SubprocessKernels*:
+
+```
+def myfunc(input1, input2):
+    result = do_something_compute_intensive(input1, input2)
+    return result
+
+my_kernel = xflowlib.FunctionKernel(myfunc)
+my_kernel.set_inputs(['input1', 'input2'])
+my_kernel.set_outputs(['result'])
+
+output = client.submit(my_kernel, inp1, inp2)
+```
+
+## File handling
+
+Arguments to command line applications are typically the *names* if input and output files, while inputs and outputs to Python functions are typically the underlying data itself. Using file names as arguments causes problems in distributed computing - the name may refer to a file that is on the file system on the master node, but who is to say it is present on the worker node where the job will run? To get round this, *xflowlib* works with objects that are the file data, not just file names. *Xflowlib* provides a *load()* method to import input files, and the 'file-like' objects returned by the kernels have a *.save()* method to generate the final output files. Thus a fuller version of the above workflow would be:
+
+```
+mdrun = xflowlib.SubprocessKernel('gmx mdrun -s x.tpr -o .gro -x x.xtc -x.log')
+mdrun.set_inputs(['x.tpr'])
+mdrun.set_outputs(['x.gro', 'x.log', 'x.xtc'])
+
+tprfile = xflowlib.load('bpi_md.tpr')
+grofile_future, logfile_future, xtcfile_future = client.submit(mdrun, tprfile)
+grofile_future.result().save('bpti_md.gro')
+logfile_future.result().save('bpti_md.log')
+xtcfile_future.result().save('bpti_md.xtc')
+```
+
+
