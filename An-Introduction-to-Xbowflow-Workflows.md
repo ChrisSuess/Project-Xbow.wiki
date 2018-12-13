@@ -111,14 +111,17 @@ Note the order of the outputs from the kernel matches the order they appear in *
 In some cases the kernel will be an 'expensive' Python function, rather than a wrapped version of a command line tool. *FunctionKernels* are created similarly to *SubprocessKernels*:
 
 ```
+# Define the Python function:
 def myfunc(input1, input2):
     result = do_something_compute_intensive(input1, input2)
     return result
 
+# Create the kernel:
 my_kernel = xflowlib.FunctionKernel(myfunc)
 my_kernel.set_inputs(['input1', 'input2'])
 my_kernel.set_outputs(['result'])
 
+# Run the kernel via the client:
 output = client.submit(my_kernel, inp1, inp2)
 ```
 
@@ -138,4 +141,55 @@ logfile_future.result().save('bpti_md.log')
 xtcfile_future.result().save('bpti_md.xtc')
 ```
 
+## Putting it together - a multi-step workflow.
 
+Here is a three-stage MD equilibration workflow. We assume we have the following files ready:
+
+ - `em.mdp`: defining an energy minimisation
+ - `nvt-md.mdt`: defining a constant volume MD equilibration
+ - `npt-md.mdt`: defining a constant pressure MD equilibration
+ - `protein.gro`: initial structure for the protein
+ - `protein.top`: topology file for the protein
+
+```
+# A three-stage equilibration workflow
+from xbowflow.xflowlib import SubprocessKernel, load
+from xbowflow.clients import XflowClient
+
+def equilibrate(client, coordinate_file, topology_file, mdp_file_1, mdp_file_2, mdp_file_3):
+    '''
+    Perform a three-stage equilibration
+    '''
+    start_coordinates = load(coordinate_file)
+    topology = load(topology_file)
+    mdp_1 = load(mdp_file_1)
+    mdp_2 = load(mdp_file_2)
+    mdp_3 = load(mdp_file_3)
+
+    grompp = SubprocessKernel('gmx grompp -f x.mdp -c x.gro -p x.top -o x.tpr')
+    grompp.set_inputs(['x.mdp', 'x.gro', 'x.top'])
+    grompp.set_outputs(['x.tpr'])
+
+    mdrun = SubprocessKernel('gmx mdrun -s x.tpr -c x.gro -l x.log')
+    mdrun.set_inputs(['x.tpr'])
+    mdrun.set_outputs(['x.gro', x.log'])
+
+    tpr1 = client.submit(grompp, mdp_1, start_coordinates, topology)
+    step_1_coordinates, step_1_log = client.submit(mdrun, tpr1)
+    tpr2 = client.submit(grompp, mdp_1, step_1_coordinates, topology)
+    step_2_coordinates, step_2_log = client.submit(mdrun, tpr2)
+    tpr3 = client.submit(grompp, mdp_3, step_2_coordinates, topology)
+    step_3_coordinates, step_3_log = client.submit(mdrun, tpr3)
+
+    return step_3_coordinates, step_1_log, step_2_log, step_3_log
+
+if __name__ == '__main__':
+    client = XflowClient()
+    final_crds, log1, log2, log3 = equilibrate(client, 'protein.gro', 'protein.top', 
+                                               'em.mdp', 'nvt-md.mdp', 'npt_md.mdp')
+    final_crds.result().save('protein_equil.gro')
+    log1.result().save('step1.log')
+    log2.result().save('step2.log')
+    log3.result().save('step3.log')
+
+```
