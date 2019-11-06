@@ -141,6 +141,26 @@ logfile_future.result().save('bpti_md.log')
 xtcfile_future.result().save('bpti_md.xtc')
 ```
 
+### Wildcards in filenames
+
+Unix-style wildcards in filenames are handled as lists of file data objects. A simple example should make this clear. Here we create two kernels, a 'splitter' that splits a long file into chunks 10 lines long, and then a 'joiner' that can join an arbitrary number of chunks back together again:
+
+```
+splitter = xflowlib.SubprocessKernel('split -n 10 input')
+splitter.set_inputs(['input'])
+splitter.set_outputs(['x*']) # The unix split command generates files xaa, xab, xac... etc.
+
+joiner = xflowlib.SubprocessKernel('cat x* > output')
+joiner.set_inputs(['x*'])
+joiner.set_outputs(['output'])
+
+longfile = xflowlib.load(longfilename)
+bits = client.submit(splitter, longfile) # bits will be a future for a list
+joined = client.submit(joiner, bits)
+
+joined.result().save('copy_of_longfile.txt')
+```
+
 ## Putting it together - a multi-step workflow.
 
 Here is a three-stage MD equilibration workflow. We assume we have the following files ready:
